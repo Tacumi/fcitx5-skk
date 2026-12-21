@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-skk\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-09-04 20:25+0000\n"
+"POT-Creation-Date: 2026-12-21 20:25+0000\n"
 "PO-Revision-Date: 2020-05-22 22:25+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -53,11 +53,11 @@ msgstr "Katakana med halv bredd"
 
 #: src/skk.cpp:102 src/skk.h:50 src/skk.h:54
 msgid "Latin"
-msgstr "Latinsk"
+msgstr "Latinskt"
 
 #: src/skk.cpp:103 src/skk.h:51 src/skk.h:55
 msgid "Wide latin"
-msgstr "Latinsk med full bredd"
+msgstr "Latinskt med full bredd"
 
 #: src/skk.cpp:104
 msgid "Direct input"
