@@ -4,10 +4,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
  */
+#include <fstream>
+#include <clipboard_public.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/key.h>
 #include <fcitx-utils/log.h>
 #include <fcitx-utils/macros.h>
+#include <fcitx-utils/standardpaths.h>
 #include <fcitx-utils/testing.h>
 #include <fcitx/action.h>
 #include <fcitx/addonmanager.h>
@@ -90,16 +93,50 @@ void testShareStateAll(Instance *instance) {
         FCITX_ASSERT(katakanaAction->isChecked(ic2));
         FCITX_ASSERT(!ic2->inputPanel().overlayMessage().empty());
 
+        auto *clipboard = instance->addonManager().addon("clipboard");
+        FCITX_ASSERT(clipboard);
+        const std::string word = "貼り付け/試験;😀";
+        clipboard->call<IClipboard::setClipboard>("", word);
+        FCITX_ASSERT(clipboard->call<IClipboard::clipboard>(ic2) == word);
+        instance->userInterfaceManager().lookupAction("skk-input-mode-hiragana")
+            ->activate(ic2);
+
+        auto send = [&](const char *key) {
+            return testfrontend->call<ITestFrontend::sendKeyEvent>(
+                uuid2, Key(key), false);
+        };
+        FCITX_ASSERT(!send("Control+y"));
+        for (auto key : {"slash", "z", "q", "z", "x", "space", "a"}) {
+            FCITX_ASSERT(send(key));
+        }
+        FCITX_ASSERT(ic2->inputPanel().preedit().toString() == "▼zqzx【あ】");
+        FCITX_ASSERT(send("Control+y"));
+        FCITX_ASSERT(ic2->inputPanel().preedit().toString() ==
+                     "▼zqzx【" + word + "】") << ic2->inputPanel().preedit().toString();
+        testfrontend->call<ITestFrontend::pushCommitExpectation>(word);
+        FCITX_ASSERT(send("Return"));
+        FCITX_ASSERT(ic2->inputPanel().preedit().empty());
+        FCITX_ASSERT(!send("Control+y"));
+
+        skk->reloadConfig();
+        for (auto key : {"slash", "z", "q", "z", "x", "space"}) {
+            FCITX_ASSERT(send(key));
+        }
+        FCITX_ASSERT(ic2->inputPanel().preedit().toString() == "▼" + word);
+
         instance->exit();
     });
 }
 
 int main() {
+    std::ofstream(TESTING_BINARY_DIR "/test/skk/user.dict")
+        << ";; okuri-ari entries.\n;; okuri-nasi entries.\n";
     setupTestingEnvironment(TESTING_BINARY_DIR, {"bin"},
-                            {TESTING_BINARY_DIR "/test"});
+                            {TESTING_BINARY_DIR "/test",
+                             StandardPaths::fcitxPath("pkgdatadir")});
     char arg0[] = "testskk";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testim,testfrontend,skk";
+    char arg2[] = "--enable=testim,testfrontend,skk,clipboard";
     char *argv[] = {arg0, arg1, arg2};
     fcitx::Log::setLogRule("default=5,skk=5");
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);

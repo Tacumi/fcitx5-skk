@@ -5,6 +5,8 @@
  *
  */
 #include "skk.h"
+#include <clipboard_public.h>
+#include <fcitx/addonmanager.h>
 #include <fcntl.h>
 #include <algorithm>
 #include <array>
@@ -641,6 +643,17 @@ SkkState::~SkkState() {
 
 void SkkState::keyEvent(KeyEvent &keyEvent) {
     KeyEventScope keyEventScope(*this);
+    if (!keyEvent.isRelease() &&
+        keyEvent.key().check(Key(FcitxKey_Y, KeyState::Ctrl)) &&
+        skk_context_is_editing_dictionary(context())) {
+        keyEvent.filterAndAccept();
+        if (auto *clipboard =
+                engine_->instance()->addonManager().addon("clipboard", true)) {
+            auto text = clipboard->call<IClipboard::clipboard>(ic_);
+            skk_context_replace_dictionary_edit_text(context(), text.c_str());
+        }
+        return;
+    }
     if (handleCandidate(keyEvent)) {
         return;
     }
